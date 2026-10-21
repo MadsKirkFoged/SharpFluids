@@ -244,8 +244,11 @@ namespace SharpFluids
                     Quality = REF.Q();
                     cache_quality = Quality;
 
+                    //Only two-phase has a surface tension - outside it the value of an earlier two-phase update must not stay
                     if (Phase is Phases.Twophase)
                         SurfaceTension = REF.surface_tension();
+                    else
+                        SurfaceTension = null;
 
                 }
                 else

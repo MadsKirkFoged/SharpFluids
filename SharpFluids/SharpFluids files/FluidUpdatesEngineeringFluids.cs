@@ -91,6 +91,11 @@ namespace SharpFluids
                 //In two-phase the saturation temperature is the temperature - no need to ask CoolProp later
                 tsat_Cache = Temperature.FromKelvins(ammonia.Temperature.SI);
             }
+            else
+            {
+                //Only two-phase has a surface tension - outside it the value of an earlier two-phase update must not stay
+                SurfaceTension = null;
+            }
 
             Enthalpy = SpecificEnergy.FromJoulePerKilogram(ammonia.Enthalpy.SI);
             Temperature = Temperature.FromKelvins(ammonia.Temperature.SI);
