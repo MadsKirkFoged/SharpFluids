@@ -113,6 +113,8 @@ internal class CoolPropPINVOKE
     {
         [ThreadStatic]
         private static Exception? pendingException = null;
+        // Per thread like pendingException: one shared counter let another thread's ResetErrors() hide this thread's CoolProp error
+        [ThreadStatic]
         private static int numExceptionsPending = 0;
 
         public static void ResetErrors()
