@@ -1,0 +1,51 @@
+name: Build & Publish
+
+# Every push to master: build, test, pack and publish to nuget.org.
+# Pull requests: build and test only.
+# Same setup as EngineeringFluids: nuget.org Trusted Publishing, so there is no API key to renew.
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # nuget.org Trusted Publishing (OIDC)
+
+env:
+  PUBLISH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          # 6.0 for the net6.0 tests, 10.0 to build
+          dotnet-version: |
+            6.0.x
+            10.0.x
+
+      - run: dotnet restore
+      - run: dotnet build -c Release --no-restore
+      - run: dotnet test UnitTest5/UnitTest5.csproj -c Release --no-build
+
+      - name: Pack
+        if: env.PUBLISH == 'true'
+        # Azure Pipelines got nuget.org to 3.0.520, so the run number carries on from there: run 1 = 3.0.521
+        run: dotnet pack SharpFluids/SharpFluids.csproj -c Release --no-build -o nupkg "-p:PackageVersion=3.0.$(520 + ${{ github.run_number }})"
+
+      - name: NuGet login (Trusted Publishing)
+        if: env.PUBLISH == 'true'
+        uses: NuGet/login@v1
+        id: nuget
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push to nuget.org
+        if: env.PUBLISH == 'true'
+        # Backslash on purpose: on Windows, NuGet only expands the wildcard in a backslash path
+        run: dotnet nuget push "nupkg\*.nupkg" --api-key ${{ steps.nuget.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
