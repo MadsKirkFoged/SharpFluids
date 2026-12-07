@@ -35,7 +35,8 @@ public class WaterLookups
         Assert.AreEqual(0.0061165480089686846, Water.LimitPressureMin.Bar, 0.0001);
         Assert.AreEqual(1.650819966799242, Water.Density.KilogramPerCubicMeter, 0.0001);
         Assert.AreEqual(1.6710365869337238, Water.Entropy.CaloriePerGramKelvin, 0.0001);
-        Assert.AreEqual(0, Water.SurfaceTension.NewtonPerMeter, 0.0001);
+        //CoolProp gives no surface tension at quality 1 (0); EngineeringFluids gives the one of the saturation temperature
+        Assert.AreEqual(Engines.EngineeringFluids ? 0.0521449977523041 : 0, Water.SurfaceTension.NewtonPerMeter, 0.0001);
         Assert.AreEqual(133.522420460943, Water.Temperature.DegreeCelsius, 0.0001);
         Assert.AreEqual(133.52242046094256, Water.Tsat.DegreeCelsius, 0.0001);
         Assert.AreEqual(373.946, Water.CriticalTemperature.DegreeCelsius, 0.0001);
@@ -43,7 +44,8 @@ public class WaterLookups
         Assert.AreEqual(0.010000000000047749, Water.LimitTemperatureMin.DegreeCelsius, 0.0001);
         Assert.AreEqual(1.3394303713738338E-05, Water.DynamicViscosity.NewtonSecondPerMeterSquared, 0.0001);
         Assert.AreEqual(X, Water.Quality, 0.0001);
-        Assert.AreEqual(0, Water.SoundSpeed.MeterPerSecond, 0.0001);
+        //CoolProp has no sound speed on the saturation line (0); EngineeringFluids gives the one of the saturated vapour
+        Assert.AreEqual(Engines.EngineeringFluids ? 487.367740013289 : 0, Water.SoundSpeed.MeterPerSecond, 0.0001);
         Assert.AreEqual(18.015268, Water.MolarMass.GramPerMole, 0.0001);
         Assert.AreEqual(0.968251392124, Water.Compressibility, 0.0001);
         Assert.AreEqual(2543154.75807, Water.InternalEnergy.JoulePerKilogram, 0.001);

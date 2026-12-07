@@ -82,6 +82,9 @@ namespace SharpFluids
             }
             else
             {
+                if (TrySaturationWithEngineeringFluids(input_pairs.PQ_INPUTS, FromThisPressure.Pascal, 1, out double kelvin, out _, out _))
+                    return Temperature.FromKelvins(kelvin);
+
                 REF.update(input_pairs.PQ_INPUTS, FromThisPressure.Pascal, 1);
                 return REF.T();
             }
@@ -109,6 +112,9 @@ namespace SharpFluids
             }
             else
             {
+                if (TrySaturationWithEngineeringFluids(input_pairs.QT_INPUTS, 1, FromThisTemperature.Kelvins, out _, out double pascal, out _))
+                    return Pressure.From(pascal, EngineeringUnits.Units.PressureUnit.Pascal);
+
                 REF.update(input_pairs.QT_INPUTS, 1, FromThisTemperature.Kelvins);
                 return REF.p();
             }
@@ -128,6 +134,13 @@ namespace SharpFluids
         private const int MaxCachedFluids = 1000;
         private static readonly ConcurrentDictionary<(string, string, double?, MixType), FluidConstantValues> FluidConstants = new();
         private static readonly ConcurrentDictionary<(string, string, double?, MixType), double> FreezeTemperatures = new();
+
+        // For the unit tests: read the constants again, fx from the other engine
+        internal static void ClearCachedFluidConstants()
+        {
+            FluidConstants.Clear();
+            FreezeTemperatures.Clear();
+        }
 
         /// <summary>
         /// Updates the constants of the <see cref="Fluid"/>
@@ -157,25 +170,28 @@ namespace SharpFluids
                 var key = (Media.BackendType, Media.InternalName, Media.MassFration, Media.Mix);
                 if (!FluidConstants.TryGetValue(key, out FluidConstantValues? c))
                 {
-                    c = new FluidConstantValues
-                    {
-                        Tmax = REF.Tmax(),
-                        Tmin = REF.Tmin(),
-                    };
+                    c = new FluidConstantValues();
 
-                    if (Media.Mix is not MixType.None)
+                    // EngineeringFluids has them for its fluids - then no CoolProp state is needed for them
+                    if (!TryFluidConstantsFromEngineeringFluids(c))
                     {
-                        c.FractionMin = REF.keyed_output(Parameters.ifraction_min);
-                        c.FractionMax = REF.keyed_output(Parameters.ifraction_max);
-                    }
+                        c.Tmax = REF.Tmax();
+                        c.Tmin = REF.Tmin();
 
-                    c.IsHelmholtz = REF.backend_name() is "HelmholtzEOSBackend" && Media.Mix is MixType.None;
-                    if (c.IsHelmholtz)
-                    {
-                        c.TCritical = REF.TCritical();
-                        c.PCritical = REF.p_critical();
-                        c.PTriple = REF.p_triple();
-                        c.PMax = REF.pmax();
+                        if (Media.Mix is not MixType.None)
+                        {
+                            c.FractionMin = REF.keyed_output(Parameters.ifraction_min);
+                            c.FractionMax = REF.keyed_output(Parameters.ifraction_max);
+                        }
+
+                        c.IsHelmholtz = REF.backend_name() is "HelmholtzEOSBackend" && Media.Mix is MixType.None;
+                        if (c.IsHelmholtz)
+                        {
+                            c.TCritical = REF.TCritical();
+                            c.PCritical = REF.p_critical();
+                            c.PTriple = REF.p_triple();
+                            c.PMax = REF.pmax();
+                        }
                     }
 
                     if (FluidConstants.Count < MaxCachedFluids)
@@ -209,6 +225,10 @@ namespace SharpFluids
             }
         }
 
+        // What EngineeringFluids (net10.0) has to know about the CoolProp update that follows an update it could not do
+        partial void CoolPropDidTheUpdate();
+        partial void CoolPropFailedToo();
+
         /// <summary>
         /// Read fugacity, Gibbs energy, molar values and the Helmholtz terms (alpha and derivatives) after every update.
         /// <br>They cost CoolProp calls under the global lock; set to false when they are not used.</br>
@@ -220,6 +240,7 @@ namespace SharpFluids
         /// </summary>
         protected virtual void UpdateValues()
         {
+            CoolPropDidTheUpdate();
 
             //Removed cache values
             tsat_Cache = null;
@@ -644,7 +665,8 @@ namespace SharpFluids
             var key = (Media!.BackendType, Media.InternalName, fraction, Media.Mix);
             if (!FreezeTemperatures.TryGetValue(key, out double kelvin))
             {
-                kelvin = REF.keyed_output(Parameters.iT_freeze);
+                if (!TryFreezeTemperatureFromEngineeringFluids(out kelvin))
+                    kelvin = REF.keyed_output(Parameters.iT_freeze);
                 if (FreezeTemperatures.Count < MaxCachedFluids)
                     FreezeTemperatures.TryAdd(key, kelvin);
             }
@@ -730,8 +752,14 @@ namespace SharpFluids
 
             if (Media.BackendType == "INCOMP")
             {
-                var min = REF.keyed_output(Parameters.ifraction_min) * 100;
-                var max = REF.keyed_output(Parameters.ifraction_max) * 100;
+                if (!TryFractionLimitsFromEngineeringFluids(out double min, out double max))
+                {
+                    min = REF.keyed_output(Parameters.ifraction_min);
+                    max = REF.keyed_output(Parameters.ifraction_max);
+                }
+
+                min *= 100;
+                max *= 100;
                 if (fraction < min)
                     throw new System.ArgumentException("Selected fraction is below the limit");
                 else if (fraction > max)

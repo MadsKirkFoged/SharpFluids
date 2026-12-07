@@ -45,7 +45,7 @@ public class AmmoniaTests
         Assert.AreEqual(278.392108051419, R717.Temperature.DegreeCelsius, 0.0001);
         Assert.AreEqual(132.41, R717.Tsat.DegreeCelsius, 0.0001);
         Assert.AreEqual(2.0869708899873E-05, R717.DynamicViscosity.NewtonSecondPerMeterSquared, 0.0001);
-        Assert.AreEqual(10000, R717.Quality, 0.0001);
+        Assert.AreEqual(Engines.SinglePhaseQualityAfterDensityUpdate, R717.Quality, 0.0001);
         Assert.AreEqual(544.366706172041, R717.SoundSpeed.MeterPerSecond, 0.0001);
 
         Assert.AreEqual(17.03052, R717.MolarMass.GramPerMole, 0.001);
@@ -321,7 +321,7 @@ public class AmmoniaTests
         Assert.AreEqual(278.39210805142, R717.Temperature.DegreeCelsius, 0.0001);
         Assert.AreEqual(132.41, R717.Tsat.DegreeCelsius, 0.0001);
         Assert.AreEqual(2.08697088998702E-05, R717.DynamicViscosity.NewtonSecondPerMeterSquared, 0.0001);
-        Assert.AreEqual(10000, R717.Quality, 0.0001);
+        Assert.AreEqual(Engines.SinglePhaseQualityAfterDensityUpdate, R717.Quality, 0.0001);
         Assert.AreEqual(544.366706172041, R717.SoundSpeed.MeterPerSecond, 0.0001);
 
         Assert.AreEqual(17.03052, R717.MolarMass.GramPerMole, 0.001);
@@ -1252,7 +1252,9 @@ public class AmmoniaTests
         Assert.AreEqual(R717.CriticalTemperature.DegreeCelsius, R717.Tsat.DegreeCelsius, 0.0001);
         Assert.AreEqual(2.7906634676727E-05, R717.DynamicViscosity.NewtonSecondPerMeterSquared, 0.0001);
         Assert.AreEqual(1, R717.Quality, 0.0001);
-        Assert.AreEqual(0, R717.SoundSpeed.MeterPerSecond, 0.0001);
+        //CoolProp has no sound speed on the saturation line (0); EngineeringFluids gives the one of the saturated vapour
+        if (!Engines.EngineeringFluids)
+            Assert.AreEqual(0, R717.SoundSpeed.MeterPerSecond, 0.0001);
 
         Assert.AreEqual(17.03052, R717.MolarMass.GramPerMole, 0.001);
         Assert.AreEqual(0.24605095619157291, R717.Compressibility, 0.0001);

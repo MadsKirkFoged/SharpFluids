@@ -9,7 +9,7 @@ namespace SharpFluids
     // They are overloads, so nothing changes for existing callers: a struct is never null, so a call like UpdatePT(null, null) still only
     // matches the EngineeringUnits version. The properties of the Fluid (Pressure, Temperature, ...) are still EngineeringUnits types.
     // Inside Fluid the names Pressure, Temperature, ... are those properties, so a Fast type used as a value has to be written in full.
-    // Ammonia goes through EngineeringFluids instead of CoolProp when it can (see FluidUpdatesEngineeringFluids.cs). The updates that can
+    // The fluids EngineeringFluids has go through it instead of CoolProp when it can (see FluidUpdatesEngineeringFluids.cs). The updates that can
     // land in two-phase use its Exact variants, which solve the saturation state against the EOS and match CoolProp to about 1e-10.
     public partial class Fluid
     {
@@ -140,9 +140,21 @@ namespace SharpFluids
             CheckBeforeUpdate();
             GuardFromCustomFluids();
 
-            //Above the critical temperature the CoolProp path below returns the critical point
-            if (!(CriticalTemperature is not null && temperature.Kelvins >= CriticalTemperature.Kelvins) &&
-                TryUpdateWithEngineeringFluids(a => a.UpdateXTExact(quality, temperature), nameof(UpdateXT)))
+            //Above the critical temperature you get the critical point, as from the CoolProp path below. EngineeringFluids has no
+            //saturation state at Tc itself, so it is the (Pc, Tc) state, as UpdatePX gives above Pc: on the flat critical isotherm
+            //its density is ~1e-4 from CoolProp's critical density, and its phase is the one of (Pc, Tc), not two-phase.
+            //A quality outside 0-1 is left to CoolProp, which fails on it
+            if (CriticalTemperature is not null && temperature.Kelvins >= CriticalTemperature.Kelvins)
+            {
+                if (quality is >= 0 and <= 1 && TryUpdateWithEngineeringFluids(input_pairs.PT_INPUTS, CriticalPressure.Pascal, CriticalTemperature.Kelvins, nameof(UpdateXT)))
+                {
+                    Quality = quality;
+                    Log.Warning($"SharpFluid -> UpdateXT -> {temperature} is above CriticalTemperature ({CriticalTemperature}) -> We will just return you the CriticalTemperature!");
+                    FailState = true;
+                    return;
+                }
+            }
+            else if (TryUpdateWithEngineeringFluids(a => a.UpdateXTExact(quality, temperature), nameof(UpdateXT), twoPhase: true))
                 return;
 
             ExecuteUpdate(() =>
@@ -227,7 +239,7 @@ namespace SharpFluids
 
             //Above the critical pressure the CoolProp path below returns the critical point
             if (!(CriticalPressure is not null && pressure.Pascal > CriticalPressure.Pascal) &&
-                TryUpdateWithEngineeringFluids(a => a.UpdatePXExact(pressure, quality), nameof(UpdatePX)))
+                TryUpdateWithEngineeringFluids(a => a.UpdatePXExact(pressure, quality), nameof(UpdatePX), twoPhase: true))
                 return;
 
             ExecuteUpdate(() =>

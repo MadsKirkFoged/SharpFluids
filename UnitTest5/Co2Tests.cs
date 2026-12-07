@@ -35,7 +35,8 @@ public class Co2Lookups
         Assert.AreEqual(5.1796434344772573, Co2.LimitPressureMin.Bar, 0.0001);
         Assert.AreEqual(66.78620802621117, Co2.Density.KilogramPerCubicMeter, 0.0001);
         Assert.AreEqual(0.45619347847526537, Co2.Entropy.CaloriePerGramKelvin, 0.0001);
-        Assert.AreEqual(0, Co2.SurfaceTension.NewtonPerMeter, 0.0001);
+        //CoolProp gives no surface tension at quality 1 (0); EngineeringFluids gives the one of the saturation temperature
+        Assert.AreEqual(Engines.EngineeringFluids ? 0.00676227981576005 : 0, Co2.SurfaceTension.NewtonPerMeter, 0.0001);
         Assert.AreEqual(-12.01316976352382, Co2.Temperature.DegreeCelsius, 0.0001);
         Assert.AreEqual(-12.013169763523649, Co2.Tsat.DegreeCelsius, 0.0001);
         Assert.AreEqual(30.978200000000015, Co2.CriticalTemperature.DegreeCelsius, 0.0001);
@@ -43,7 +44,8 @@ public class Co2Lookups
         Assert.AreEqual(-56.557999999999964, Co2.LimitTemperatureMin.DegreeCelsius, 0.0001);
         Assert.AreEqual(1.3701931500680655E-05, Co2.DynamicViscosity.NewtonSecondPerMeterSquared, 0.0001);
         Assert.AreEqual(X, Co2.Quality, 0.0001);
-        Assert.AreEqual(0, Co2.SoundSpeed.MeterPerSecond, 0.0001);
+        //CoolProp has no sound speed on the saturation line (0); EngineeringFluids gives the one of the saturated vapour
+        Assert.AreEqual(Engines.EngineeringFluids ? 217.753745719933 : 0, Co2.SoundSpeed.MeterPerSecond, 0.0001);
 
         Assert.AreEqual(44.0098, Co2.MolarMass.GramPerMole, 0.0001);
         Assert.AreEqual(0.758748472112, Co2.Compressibility, 0.0001);
@@ -213,10 +215,11 @@ public class Co2Lookups
         Assert.IsTrue(Co2.Conductivity.WattPerMeterKelvin > 1);
         Assert.IsTrue(Co2.Cp.JoulePerKilogramKelvin > 1e9);
         Assert.IsTrue(Co2.Cv.JoulePerKilogramKelvin > 1e4);
-        Assert.AreEqual(332245.6585403426, Co2.Enthalpy.JoulePerKilogram, 1);
+        //At the critical point the density is not determined by pressure and temperature, so the two engines land 20 J/kg apart
+        Assert.AreEqual(332245.6585403426, Co2.Enthalpy.JoulePerKilogram, Engines.EngineeringFluids ? 50 : 1);
         Assert.IsTrue(Co2.Prandtl > 1e4);
         Assert.AreEqual(73.773000000060662, Co2.Pressure.Bar, 0.0001);
-        Assert.AreEqual(467.59996991047996, Co2.Density.KilogramPerCubicMeter, 0.001);
+        Assert.AreEqual(467.59996991047996, Co2.Density.KilogramPerCubicMeter, Engines.EngineeringFluids ? 0.1 : 0.001);
         Assert.AreEqual(0.34264468522655805, Co2.Entropy.CaloriePerGramKelvin, 0.0001);
         Assert.IsNull(Co2.SurfaceTension);
         Assert.AreEqual(30.978200000000015, Co2.Temperature.DegreeCelsius, 0.0001);
@@ -228,7 +231,7 @@ public class Co2Lookups
 
         Assert.AreEqual(44.0098, Co2.MolarMass.GramPerMole, 0.0001);
         Assert.AreEqual(0.27458633322180614, Co2.Compressibility, 0.0001);
-        Assert.AreEqual(316468.71489584417, Co2.InternalEnergy.JoulePerKilogram, 1);
+        Assert.AreEqual(316468.71489584417, Co2.InternalEnergy.JoulePerKilogram, Engines.EngineeringFluids ? 50 : 1);
         Assert.AreEqual(43, Co2.Mass.Kilogram, 0.0001);
         Assert.AreEqual(0.09195894518178044, Co2.Volume.CubicMeter, 0.0001);
     }

@@ -55,7 +55,7 @@ public class FunctionalityTests
         Assert.AreEqual(278.392108051419, R717.Temperature.DegreeCelsius, 0.0001);
         Assert.AreEqual(132.41, R717.Tsat.DegreeCelsius, 0.0001);
         Assert.AreEqual(2.0869708899873E-05, R717.DynamicViscosity.NewtonSecondPerMeterSquared, 0.0001);
-        Assert.AreEqual(10000, R717.Quality, 0.0001);
+        Assert.AreEqual(Engines.SinglePhaseQualityAfterDensityUpdate, R717.Quality, 0.0001);
         Assert.AreEqual(544.366706172041, R717.SoundSpeed.MeterPerSecond, 0.0001);
 
         Assert.AreEqual(17.03052, R717.MolarMass.GramPerMole, 0.001);
@@ -171,7 +171,7 @@ public class FunctionalityTests
         Assert.AreEqual(278.392108051419, R717.Temperature.DegreeCelsius, 0.0001);
         Assert.AreEqual(132.41, R717.Tsat.DegreeCelsius, 0.0001);
         Assert.AreEqual(2.0869708899873E-05, R717.DynamicViscosity.NewtonSecondPerMeterSquared, 0.0001);
-        Assert.AreEqual(10000, R717.Quality, 0.0001);
+        Assert.AreEqual(Engines.SinglePhaseQualityAfterDensityUpdate, R717.Quality, 0.0001);
         Assert.AreEqual(544.366706172041, R717.SoundSpeed.MeterPerSecond, 0.0001);
 
         Assert.AreEqual(17.03052, R717.MolarMass.GramPerMole, 0.001);
@@ -302,7 +302,7 @@ public class FunctionalityTests
         Assert.AreEqual(278.392108051419, R717.Temperature.DegreeCelsius, 0.0001);
         Assert.AreEqual(132.41, R717.Tsat.DegreeCelsius, 0.0001);
         Assert.AreEqual(2.0869708899873E-05, R717.DynamicViscosity.NewtonSecondPerMeterSquared, 0.0001);
-        Assert.AreEqual(10000, R717.Quality, 0.0001);
+        Assert.AreEqual(Engines.SinglePhaseQualityAfterDensityUpdate, R717.Quality, 0.0001);
         Assert.AreEqual(544.366706172041, R717.SoundSpeed.MeterPerSecond, 0.0001);
 
         Assert.AreEqual(17.03052, R717.MolarMass.GramPerMole, 0.001);
@@ -716,7 +716,7 @@ public class FunctionalityTests
         Assert.AreEqual(0.0740824508482401, R717.Conductivity.WattPerMeterKelvin, 0.0001);
         Assert.AreEqual(3196.92765925771, R717.Cp.JoulePerKilogramKelvin, 0.0001);
         Assert.AreEqual(2275.77928863739, R717.Cv.JoulePerKilogramKelvin, 0.0001);
-        Assert.AreEqual(2198349.72016398, R717.Enthalpy.JoulePerKilogram, 0.0001);
+        Assert.AreEqual(2198349.72016398, R717.Enthalpy.JoulePerKilogram, 0.001);
         Assert.AreEqual(0.92442608105668511, R717.Prandtl, 0.0001);
         Assert.AreEqual(117.968517498023, R717.Pressure.Bar, 0.0001);
         Assert.AreEqual(47.8585478000212, R717.Density.KilogramPerCubicMeter, 0.0001);
@@ -730,7 +730,7 @@ public class FunctionalityTests
 
         Assert.AreEqual(17.03052, R717.MolarMass.GramPerMole, 0.001);
         Assert.AreEqual(0.89037731875072978, R717.Compressibility, 0.0001);
-        Assert.AreEqual(1951855.57664972, R717.InternalEnergy.JoulePerKilogram, 0.0001);
+        Assert.AreEqual(1951855.57664972, R717.InternalEnergy.JoulePerKilogram, 0.001);
 
     }
     [TestMethod]
@@ -808,7 +808,7 @@ public class FunctionalityTests
         Assert.AreEqual(0.07053387608846, R717.Conductivity.WattPerMeterKelvin, 0.0001);
         Assert.AreEqual(3322.84286345408, R717.Cp.JoulePerKilogramKelvin, 0.0001);
         Assert.AreEqual(2269.0067689874, R717.Cv.JoulePerKilogramKelvin, 0.0001);
-        Assert.AreEqual(2098349.72016398, R717.Enthalpy.JoulePerKilogram, 0.0001);
+        Assert.AreEqual(2098349.72016398, R717.Enthalpy.JoulePerKilogram, 0.001);
         Assert.AreEqual(0.95791851419327612, R717.Prandtl, 0.0001);
         Assert.AreEqual(117.968517492702, R717.Pressure.Bar, 0.0001);
         Assert.AreEqual(52.3793974219741, R717.Density.KilogramPerCubicMeter, 0.0001);
@@ -822,7 +822,7 @@ public class FunctionalityTests
 
         Assert.AreEqual(17.03052, R717.MolarMass.GramPerMole, 0.001);
         Assert.AreEqual(0.86014765870726462, R717.Compressibility, 0.0001);
-        Assert.AreEqual(1873130.41009377, R717.InternalEnergy.JoulePerKilogram, 0.0001);
+        Assert.AreEqual(1873130.41009377, R717.InternalEnergy.JoulePerKilogram, 0.001);
 
         Assert.AreEqual(2, R717.MassFlow.KilogramPerSecond, 0.0001);
         Assert.AreEqual(0.038182951664903347, R717.VolumeFlow.CubicMeterPerSecond, 0.0001);

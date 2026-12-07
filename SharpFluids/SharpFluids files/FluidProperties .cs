@@ -262,6 +262,13 @@ namespace SharpFluids
                 {
                     try
                     {
+                        if (TrySaturationWithEngineeringFluids(input_pairs.PQ_INPUTS, Pressure.Pascal, 1, out double kelvin, out _, out _))
+                        {
+                            FailState = false;
+                            tsat_Cache = Temperature.FromKelvins(kelvin);
+
+                            return tsat_Cache;
+                        }
 
                         if (REF is not null)
                         {
@@ -354,6 +361,12 @@ namespace SharpFluids
 
                     try
                     {
+                        if (TrySaturationWithEngineeringFluids(input_pairs.PQ_INPUTS, Pressure.Pascal, 1, out _, out _, out double kilogramPerCubicMeter))
+                        {
+                            FailState = false;
+                            return Density.FromKilogramPerCubicMeter(kilogramPerCubicMeter);
+                        }
+
                         REF.update(input_pairs.PQ_INPUTS, Pressure.Pascal, 1);
                         FailState = false;
                         return REF.rhomass();
@@ -383,6 +396,12 @@ namespace SharpFluids
 
                     try
                     {
+                        if (TrySaturationWithEngineeringFluids(input_pairs.PQ_INPUTS, Pressure.Pascal, 0, out _, out _, out double kilogramPerCubicMeter))
+                        {
+                            FailState = false;
+                            return Density.FromKilogramPerCubicMeter(kilogramPerCubicMeter);
+                        }
+
                         REF.update(input_pairs.PQ_INPUTS, Pressure.Pascal, 0);
                         FailState = false;
                         return REF.rhomass();

@@ -28,6 +28,9 @@ namespace SharpFluids
             GuardFromCustomFluids();
             GuardFromMixFluids();
 
+            if (TryUpdateWithEngineeringFluids(input_pairs.DmassSmass_INPUTS, density.KilogramPerCubicMeter, entropy.JoulePerKilogramKelvin, nameof(UpdateDS)))
+                return;
+
             ExecuteUpdate(() =>
             {
                 REF.update(input_pairs.DmassSmass_INPUTS, density.KilogramPerCubicMeter, entropy.JoulePerKilogramKelvin);
@@ -51,6 +54,9 @@ namespace SharpFluids
             CheckBeforeUpdate();
             GuardFromCustomFluids();
             GuardFromMixFluids();
+
+            if (TryUpdateWithEngineeringFluids(input_pairs.DmassP_INPUTS, density.KilogramPerCubicMeter, pressure.Pascal, nameof(UpdateDP)))
+                return;
 
             ExecuteUpdate(() =>
             {
@@ -76,6 +82,9 @@ namespace SharpFluids
             GuardFromCustomFluids();
             GuardFromMixFluids();
 
+            if (TryUpdateWithEngineeringFluids(input_pairs.DmassT_INPUTS, density.KilogramPerCubicMeter, temperature.Kelvins, nameof(UpdateDT)))
+                return;
+
             ExecuteUpdate(() =>
             {
                 REF.update(input_pairs.DmassT_INPUTS, density.KilogramPerCubicMeter, temperature.Kelvins);
@@ -100,6 +109,9 @@ namespace SharpFluids
             GuardFromCustomFluids();
             GuardFromMixFluids();
 
+            if (TryUpdateWithEngineeringFluids(input_pairs.DmassHmass_INPUTS, density.KilogramPerCubicMeter, enthalpy.JoulePerKilogram, nameof(UpdateDH)))
+                return;
+
             ExecuteUpdate(() =>
             {
                 REF.update(input_pairs.DmassHmass_INPUTS, density.KilogramPerCubicMeter, enthalpy.JoulePerKilogram);
@@ -122,6 +134,9 @@ namespace SharpFluids
 
             CheckBeforeUpdate();
             GuardFromCustomFluids();
+
+            if (TryUpdateWithEngineeringFluids(input_pairs.PT_INPUTS, pressure.Pascal, temperature.Kelvins, nameof(UpdatePT)))
+                return;
 
             try
             {
@@ -158,6 +173,23 @@ namespace SharpFluids
 
             CheckBeforeUpdate();
             GuardFromCustomFluids();
+
+            //Above the critical temperature you get the critical point, as from the CoolProp path below. EngineeringFluids has no
+            //saturation state at Tc itself, so it is the (Pc, Tc) state, as UpdatePX gives above Pc: on the flat critical isotherm
+            //its density is ~1e-4 from CoolProp's critical density, and its phase is the one of (Pc, Tc), not two-phase.
+            //A quality outside 0-1 is left to CoolProp, which fails on it
+            if (temperature >= CriticalTemperature)
+            {
+                if (quality is >= 0 and <= 1 && TryUpdateWithEngineeringFluids(input_pairs.PT_INPUTS, CriticalPressure.Pascal, CriticalTemperature.Kelvins, nameof(UpdateXT)))
+                {
+                    Quality = quality;
+                    Log.Warning($"SharpFluid -> UpdateXT -> {temperature} is above CriticalTemperature ({CriticalTemperature}) -> We will just return you the CriticalTemperature!");
+                    FailState = true;
+                    return;
+                }
+            }
+            else if (TryUpdateWithEngineeringFluids(input_pairs.QT_INPUTS, quality, temperature.Kelvins, nameof(UpdateXT)))
+                return;
 
             ExecuteUpdate(() =>
             {
@@ -207,6 +239,9 @@ namespace SharpFluids
             GuardFromCustomFluids();
             GuardFromMixFluids();
 
+            if (TryUpdateWithEngineeringFluids(input_pairs.PSmass_INPUTS, pressure.Pascal, entropy.JoulePerKilogramKelvin, nameof(UpdatePS)))
+                return;
+
             ExecuteUpdate(() =>
             {
                 REF.update(input_pairs.PSmass_INPUTS, pressure.Pascal, entropy.JoulePerKilogramKelvin);
@@ -231,6 +266,9 @@ namespace SharpFluids
             GuardFromCustomFluids();
             GuardFromMixFluids();
 
+            if (TryUpdateWithEngineeringFluids(input_pairs.HmassP_INPUTS, enthalpy.JoulePerKilogram, pressure.Pascal, nameof(UpdatePH)))
+                return;
+
             ExecuteUpdate(() =>
             {
                 REF.update(input_pairs.HmassP_INPUTS, enthalpy.JoulePerKilogram, pressure.Pascal);
@@ -253,6 +291,11 @@ namespace SharpFluids
 
             CheckBeforeUpdate();
             GuardFromCustomFluids();
+
+            //Above the critical pressure the CoolProp path below returns the critical point
+            if (!(pressure > CriticalPressure) &&
+                TryUpdateWithEngineeringFluids(input_pairs.PQ_INPUTS, pressure.Pascal, quality, nameof(UpdatePX)))
+                return;
 
             ExecuteUpdate(() =>
             {
@@ -289,6 +332,9 @@ namespace SharpFluids
             GuardFromCustomFluids();
             GuardFromMixFluids();
 
+            if (TryUpdateWithEngineeringFluids(input_pairs.HmassSmass_INPUTS, enthalpy.JoulePerKilogram, entropy.JoulePerKilogramKelvin, nameof(UpdateHS)))
+                return;
+
             ExecuteUpdate(() =>
             {
                 REF.update(input_pairs.HmassSmass_INPUTS, enthalpy.JoulePerKilogram, entropy.JoulePerKilogramKelvin);
@@ -312,6 +358,9 @@ namespace SharpFluids
             CheckBeforeUpdate();
             GuardFromCustomFluids();
             GuardFromMixFluids();
+
+            if (TryUpdateWithEngineeringFluids(input_pairs.SmassT_INPUTS, entropy.JoulePerKilogramKelvin, temperature.Kelvins, nameof(UpdateTS)))
+                return;
 
             ExecuteUpdate(() =>
             {

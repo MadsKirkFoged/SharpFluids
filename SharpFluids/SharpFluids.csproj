@@ -24,8 +24,8 @@
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <PackageReference Include="EngineeringUnits.Fast" Version="2.2.155" />
-    <!-- Ammonia in the Fast Update overloads (FluidUpdatesEngineeringFluids.cs) -->
-    <PackageReference Include="EngineeringFluids" Version="0.1.5" />
+    <!-- Calculates the fluids it has, CoolProp is the fallback (FluidUpdatesEngineeringFluids.cs) -->
+    <PackageReference Include="EngineeringFluids" Version="0.1.6" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,4 +1,4 @@
-#if NET10_0_OR_GREATER
+﻿#if NET10_0_OR_GREATER
 using EngineeringUnits;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SharpFluids;
@@ -11,8 +11,7 @@ using Fast = EngineeringUnits.Fast;
 namespace UnitsTests;
 
 /// <summary>
-/// For Ammonia the Update overloads taking EngineeringUnits.Fast quantities use EngineeringFluids instead of CoolProp.
-/// They must give the same state as the EngineeringUnits overloads (CoolProp) from the same inputs.
+/// Ammonia is calculated by EngineeringFluids instead of CoolProp. It must give the same state as CoolProp from the same inputs.
 /// </summary>
 [TestClass]
 public class AmmoniaEngineeringFluidsTests
@@ -82,14 +81,14 @@ public class AmmoniaEngineeringFluidsTests
         foreach (var (stateName, set) in States)
         {
             var reference = new Fluid(FluidList.Ammonia);
-            set(reference);
+            Engines.WithCoolProp(() => set(reference));
             Assert.IsFalse(reference.FailState, stateName);
 
             foreach (var update in Updates.Where(u => u.AppliesTo(reference)))
             {
                 var coolProp = new Fluid(FluidList.Ammonia);
                 var engineeringFluids = new Fluid(FluidList.Ammonia);
-                update.Classic(coolProp, reference);
+                Engines.WithCoolProp(() => update.Classic(coolProp, reference));
                 update.Fast(engineeringFluids, reference);
 
                 string where = $"{update.Name} at {stateName}";
@@ -117,7 +116,8 @@ public class AmmoniaEngineeringFluidsTests
                     if (twoPhase && name == "W")
                         continue;
 
-                    double expected = get(coolProp), actual = get(engineeringFluids);
+                    // Tsat, GasDensity and LiquidDensity are calculated when they are read
+                    double expected = Engines.WithCoolProp(() => get(coolProp)), actual = get(engineeringFluids);
                     if (!Close(expected, actual))
                         problems.Add(string.Create(CultureInfo.InvariantCulture,
                             $"{where}: {name} CoolProp={expected:G12} EngineeringFluids={actual:G12} (rel {Math.Abs(expected - actual) / Math.Abs(expected):E1})"));
@@ -139,13 +139,13 @@ public class AmmoniaEngineeringFluidsTests
     }
 
     [TestMethod]
-    public void EngineeringUnitsOverloadsStillUseCoolProp()
+    public void EngineeringUnitsOverloadsUseEngineeringFluidsToo()
     {
         var fluid = new Fluid(FluidList.Ammonia);
         fluid.UpdatePT(Pressure.FromBar(5), Temperature.FromDegreeCelsius(40));
 
         Assert.IsFalse(fluid.FailState);
-        Assert.AreEqual(0, fluid.EngineeringFluidsUpdateCount, "Only the EngineeringUnits.Fast overloads use EngineeringFluids");
+        Assert.AreEqual(1, fluid.EngineeringFluidsUpdateCount, "The EngineeringUnits overloads use EngineeringFluids as the EngineeringUnits.Fast ones do");
     }
 
     [TestMethod]
@@ -173,15 +173,17 @@ public class AmmoniaEngineeringFluidsTests
         var coolProp = new Fluid(FluidList.Ammonia);
         var engineeringFluids = new Fluid(FluidList.Ammonia);
 
-        coolProp.UpdatePX(Pressure.FromBar(150), 0.5);
+        Engines.WithCoolProp(() => coolProp.UpdatePX(Pressure.FromBar(150), 0.5));
         engineeringFluids.UpdatePX(Fast.Pressure.FromBar(150), 0.5);
         Assert.IsTrue(engineeringFluids.FailState);
-        Assert.AreEqual(coolProp.Enthalpy.SI, engineeringFluids.Enthalpy.SI, Math.Abs(coolProp.Enthalpy.SI) * RelTol);
+        // Both return the critical point. There the density is not determined by pressure and temperature (the isotherm is flat),
+        // so the two engines land about 1e-4 apart in density and 50 J/kg in enthalpy
+        Assert.AreEqual(coolProp.Enthalpy.SI, engineeringFluids.Enthalpy.SI, Math.Abs(coolProp.Enthalpy.SI) * 1e-4);
 
-        coolProp.UpdateXT(0.5, Temperature.FromDegreeCelsius(140));
+        Engines.WithCoolProp(() => coolProp.UpdateXT(0.5, Temperature.FromDegreeCelsius(140)));
         engineeringFluids.UpdateXT(0.5, Fast.Temperature.FromDegreeCelsius(140));
         Assert.IsTrue(engineeringFluids.FailState);
-        Assert.AreEqual(coolProp.Enthalpy.SI, engineeringFluids.Enthalpy.SI, Math.Abs(coolProp.Enthalpy.SI) * RelTol);
+        Assert.AreEqual(coolProp.Enthalpy.SI, engineeringFluids.Enthalpy.SI, Math.Abs(coolProp.Enthalpy.SI) * 1e-4);
     }
 
     [TestMethod]
@@ -191,7 +193,7 @@ public class AmmoniaEngineeringFluidsTests
         var coolProp = new Fluid(FluidList.Ammonia);
         var engineeringFluids = new Fluid(FluidList.Ammonia);
 
-        coolProp.UpdatePX(Pressure.FromPascal(1000), 0.5);
+        Engines.WithCoolProp(() => coolProp.UpdatePX(Pressure.FromPascal(1000), 0.5));
         engineeringFluids.UpdatePX(Fast.Pressure.FromPascal(1000), 0.5);
 
         Assert.AreEqual(coolProp.FailState, engineeringFluids.FailState);

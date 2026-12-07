@@ -15,6 +15,9 @@ public class AbstractState : IDisposable
     public HandleRef swigCPtr;
     public bool swigCMemOwn;
 
+    // "HEOS::WATER" - what SharpFluids.FluidEngineStatistics counts this state's updates under
+    internal string? StatisticsName;
+
     internal AbstractState()
     {
 
@@ -61,6 +64,7 @@ public class AbstractState : IDisposable
                     CoolPropPINVOKE64.SWIGPendingException.ResetErrors();
                     IntPtr cPtr = CoolPropPINVOKE64.AbstractState_factory__SWIG_0(backend, fluid_names);
                     AbstractState? ret = (cPtr == IntPtr.Zero) ? null : new AbstractState(cPtr, false);
+                    Counted(ret, backend, fluid_names);
                     return ret;
                 }
                 else
@@ -68,13 +72,23 @@ public class AbstractState : IDisposable
                     CoolPropPINVOKE.SWIGPendingException.ResetErrors();
                     IntPtr cPtr = CoolPropPINVOKE.AbstractState_factory__SWIG_0(backend, fluid_names);
                     AbstractState? ret = (cPtr == IntPtr.Zero) ? null : new AbstractState(cPtr, false);
+                    Counted(ret, backend, fluid_names);
                     return ret;
                 }
             }
         }
     }
+    private static void Counted(AbstractState? state, string backend, string fluid_names)
+    {
+        string name = SharpFluids.FluidEngineStatistics.Name(backend, fluid_names);
+        SharpFluids.FluidEngineStatistics.CoolPropStateCreated(name);
+        if (state is not null)
+            state.StatisticsName = name;
+    }
+
     public virtual void update(input_pairs input_pair, double Value1, double Value2)
     {
+        SharpFluids.FluidEngineStatistics.CoolPropUpdate(StatisticsName);
 
         //Internal look up
 
@@ -256,7 +270,7 @@ public class AbstractState : IDisposable
     //EngineeringUnits keeps 15 significant digits of a double, which can put one of CoolProp's limits just outside CoolProp's own
     //range: Ammonia's critical pressure 11363391.157414673 Pa becomes 11363391.1574147 Pa, above the critical point.
     //These give the nearest value inside a (positive) limit that survives that rounding, so the limits can be handed back to CoolProp
-    private static double KeptBelow(double limit)
+    internal static double KeptBelow(double limit)
     {
         double value = limit;
         while (Kept(value) > limit)
@@ -265,7 +279,7 @@ public class AbstractState : IDisposable
         return Kept(value);
     }
 
-    private static double KeptAbove(double limit)
+    internal static double KeptAbove(double limit)
     {
         double value = limit;
         while (Kept(value) < limit)

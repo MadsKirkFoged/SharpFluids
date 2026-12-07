@@ -57,6 +57,7 @@ namespace SharpFluids
         private void ReportUpdateFailure(string methodName, string argsDescription, Exception e, bool unexpected)
         {
             FailState = true;
+            CoolPropFailedToo();
 
             string message = unexpected
                 ? $"SharpFluid -> {methodName} -> Report this on https://github.com/MadsKirkFoged/SharpFluids -  CoolProp returned unexpected result! {argsDescription}"

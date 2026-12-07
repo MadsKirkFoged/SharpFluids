@@ -16,6 +16,16 @@ public class LazyStateTests
     private static void AreClose(double expected, double actual, string what) =>
         Assert.AreEqual(expected, actual, Math.Abs(expected) * 1e-9, what);
 
+#if NET10_0_OR_GREATER
+    // These tests are about the CoolProp state, which a fluid EngineeringFluids calculates never gets
+    // (EngineeringFluidsRoutingTests.AFluidEngineeringFluidsHasNeverCreatesACoolPropState)
+    [TestInitialize]
+    public void UseCoolProp() => Fluid.UseEngineeringFluids = false;
+
+    [TestCleanup]
+    public void UseEngineeringFluidsAgain() => Fluid.UseEngineeringFluids = true;
+#endif
+
     [TestMethod]
     public void NewFluid_HasNoCoolPropState_UntilItIsUpdated()
     {

@@ -1,4 +1,4 @@
-#if NET10_0_OR_GREATER
+﻿#if NET10_0_OR_GREATER
 using EngineeringUnits;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Newtonsoft.Json.Linq;
@@ -29,7 +29,7 @@ public class FastFluidTests
     private static Fluid SuperheatedWaterClassic()
     {
         var water = new Fluid(FluidList.Water);
-        water.UpdatePT(Pressure.FromBar(3), Temperature.FromDegreeCelsius(237));
+        Engines.WithCoolProp(() => water.UpdatePT(Pressure.FromBar(3), Temperature.FromDegreeCelsius(237)));
         Assert.IsFalse(water.FailState);
         return water;
     }
@@ -163,7 +163,9 @@ public class FastFluidTests
     [TestMethod]
     public void JsonIsTheFluidJson()
     {
-        Fluid expected = SuperheatedWaterClassic();
+        // The same update on both, so the same engine calculated them and the values are equal to the last digit
+        var expected = new Fluid(FluidList.Water);
+        expected.UpdatePT(P3bar, T237C);
         FastFluid water = SuperheatedWater();
 
         Assert.IsTrue(JToken.DeepEquals(JObject.Parse(expected.SaveAsJSON()), JObject.Parse(water.SaveAsJSON())), "FastFluid must serialize exactly as Fluid");

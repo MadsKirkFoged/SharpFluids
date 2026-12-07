@@ -1,4 +1,4 @@
-#if NET10_0_OR_GREATER
+﻿#if NET10_0_OR_GREATER
 using EngineeringUnits;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SharpFluids;
@@ -17,7 +17,7 @@ public class FastUpdateTests
     private static Fluid Reference()
     {
         var water = new Fluid(FluidList.Water);
-        water.UpdatePT(Pressure.FromBar(3), Temperature.FromDegreeCelsius(237));
+        Engines.WithCoolProp(() => water.UpdatePT(Pressure.FromBar(3), Temperature.FromDegreeCelsius(237)));
         Assert.IsFalse(water.FailState);
         return water;
     }
@@ -32,7 +32,9 @@ public class FastUpdateTests
     {
         Assert.AreEqual(expected.FailState, actual.FailState);
         Assert.AreEqual(expected.Phase, actual.Phase);
-        Assert.AreEqual(expected.Quality, actual.Quality, 1e-12);
+        // Outside two-phase the quality is only a marker: CoolProp gives -1 or 10000 depending on the inputs, EngineeringFluids always -1
+        if (expected.Phase is Phases.Twophase)
+            Assert.AreEqual(expected.Quality, actual.Quality, 1e-9);
         AssertClose(expected.Pressure.SI, actual.Pressure.SI);
         AssertClose(expected.Temperature.SI, actual.Temperature.SI);
         AssertClose(expected.Enthalpy.SI, actual.Enthalpy.SI);
@@ -42,15 +44,21 @@ public class FastUpdateTests
         AssertClose(expected.DynamicViscosity.SI, actual.DynamicViscosity.SI);
     }
 
+    // The reference is CoolProp and the Fast overloads use EngineeringFluids (for the fluids it has): the same equations, solved by
+    // two programs, so they agree to about 1e-10 and not to the last digit
     private static void AssertClose(double expected, double actual) =>
-        Assert.AreEqual(expected, actual, Math.Abs(expected) * 1e-12);
+        Assert.AreEqual(expected, actual, Math.Abs(expected) * 1e-9);
 
-    private static void AssertSameUpdate(Action<Fluid> classic, Action<Fluid> fast, FluidList type = FluidList.Water)
+    // coolPropReference false: both overloads on the engine SharpFluids picks, which must then give the very same state
+    private static void AssertSameUpdate(Action<Fluid> classic, Action<Fluid> fast, FluidList type = FluidList.Water, bool coolPropReference = true)
     {
         var expected = new Fluid(type);
         var actual = new Fluid(type);
 
-        classic(expected);
+        if (coolPropReference)
+            Engines.WithCoolProp(() => classic(expected));
+        else
+            classic(expected);
         fast(actual);
 
         AssertSameState(expected, actual);
@@ -144,7 +152,9 @@ public class FastUpdateTests
         AssertSameUpdate(
             f => f.UpdatePX(Pressure.FromBar(100), 0.5),
             f => f.UpdatePX(Fast.Pressure.FromBar(100), 0.5),
-            FluidList.CO2);
+            FluidList.CO2,
+            // Both return the critical point, where the two engines land about 1e-4 apart in density (the isotherm is flat there)
+            coolPropReference: false);
     }
 
     [TestMethod]
@@ -153,7 +163,9 @@ public class FastUpdateTests
         AssertSameUpdate(
             f => f.UpdateXT(0.5, Temperature.FromDegreeCelsius(40)),
             f => f.UpdateXT(0.5, Fast.Temperature.FromDegreeCelsius(40)),
-            FluidList.CO2);
+            FluidList.CO2,
+            // Both return the critical point, where the two engines land about 1e-4 apart in density (the isotherm is flat there)
+            coolPropReference: !Engines.EngineeringFluids);
     }
 
     [TestMethod]
