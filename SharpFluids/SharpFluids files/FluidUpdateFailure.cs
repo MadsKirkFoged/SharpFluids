@@ -51,6 +51,12 @@ namespace SharpFluids
         public static UpdateFailureMode OnUpdateFailure { get; set; } = UpdateFailureMode.Log;
 
         /// <summary>
+        /// How many frames of the caller's stack trace a logged update failure carries in its "Called from:" part. The default 5 is enough to
+        /// see which code did the update; the frames below it are mostly the solver's loops. 0 leaves the part out. <see cref="UpdateFailureMode.Throw"/> gives the whole stack
+        /// </summary>
+        public static int CallerStackTraceFrames { get; set; } = 5;
+
+        /// <summary>
         /// The one place a failed Update ends up: sets <see cref="FailState"/> and then logs or throws depending on <see cref="OnUpdateFailure"/>.
         /// <paramref name="unexpected"/> is for errors that are not the normal CoolProp "out of range" (<see cref="ApplicationException"/>) - they are logged as errors
         /// </summary>
@@ -66,8 +72,12 @@ namespace SharpFluids
             if (OnUpdateFailure == UpdateFailureMode.Throw)
                 throw new FluidUpdateException(methodName, argsDescription, Media?.InternalName, $"{message} ({Media?.InternalName}): {e.Message}", e);
 
-            //The exception only knows the frames from CoolProp up to here - the frames that called the Update are what tells you where it happened
-            message = $"{message} and returns the followering error: {e}{Environment.NewLine}Called from:{Environment.NewLine}{CallerStackTrace()}";
+            //The normal CoolProp error only needs its message: its own stack trace is frames inside SharpFluids. An unexpected one keeps it all
+            message = $"{message} and returns the followering error: {(unexpected ? e.ToString() : e.Message)}";
+
+            //The frames that called the Update are what tells you where it happened
+            if (CallerStackTraceFrames > 0)
+                message += $"{Environment.NewLine}Called from:{Environment.NewLine}{CallerStackTrace(CallerStackTraceFrames)}";
 
             if (unexpected)
                 Log.Error(message);
@@ -76,12 +86,14 @@ namespace SharpFluids
         }
 
         /// <summary>
-        /// The current stack trace without the frames inside SharpFluids - only what called the Update is left. Only taken when an update failed, so it costs nothing otherwise
+        /// The first <paramref name="maxFrames"/> frames of the current stack trace without the frames inside SharpFluids - only what called the Update is left.
+        /// Only taken when an update failed, so it costs nothing otherwise
         /// </summary>
-        private static string CallerStackTrace()
+        private static string CallerStackTrace(int maxFrames)
         {
             var sharpFluids = typeof(Fluid).Assembly;
             var result = new StringBuilder();
+            int frames = 0;
 
             foreach (StackFrame frame in new StackTrace(fNeedFileInfo: true).GetFrames() ?? Array.Empty<StackFrame>())
             {
@@ -89,6 +101,9 @@ namespace SharpFluids
 
                 if (method is null || method.DeclaringType?.Assembly == sharpFluids)
                     continue;
+
+                if (frames++ == maxFrames)
+                    break;
 
                 result.Append("   at ").Append(method.DeclaringType?.FullName).Append('.').Append(method.Name);
 

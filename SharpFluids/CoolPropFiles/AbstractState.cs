@@ -119,11 +119,7 @@ public class AbstractState : IDisposable
                 Log.Error($"SharpFluid: What was swigCPtr: {swigCPtr}");
                 throw;
             }
-            catch (Exception e)
-            {
-                Log.Information($"SharpFluid error: {e}");
-                throw;
-            }
+            //Any other error goes to the caller, which reports it (ExecuteUpdate) - logging it here too only doubled every failed update
         }
     }
 

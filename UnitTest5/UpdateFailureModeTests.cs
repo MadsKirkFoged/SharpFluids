@@ -30,6 +30,7 @@ public class UpdateFailureModeTests
     public void Cleanup()
     {
         Fluid.OnUpdateFailure = UpdateFailureMode.Log;
+        Fluid.CallerStackTraceFrames = 5;
         Log.Logger = Logger.None;
     }
 
@@ -46,6 +47,24 @@ public class UpdateFailureModeTests
         var callerFrames = message.Substring(message.IndexOf("Called from:", StringComparison.Ordinal));
         StringAssert.Contains(callerFrames, nameof(LogMode_LogsWithCallerStackTraceAndSetsFailState));
         Assert.IsFalse(callerFrames.Contains("SharpFluids.Fluid"), "Frames inside SharpFluids should be left out of the caller stack trace");
+
+        //One message per failed update, the CoolProp error without its own (SharpFluids-only) stack trace, and at most CallerStackTraceFrames caller frames
+        Assert.AreEqual(1, log.Messages.Count, "Expected only the failure report, but got: " + string.Join(" | ", log.Messages));
+        Assert.IsFalse(message.Contains("System.ApplicationException"), "The CoolProp error should be its message only");
+        Assert.IsTrue(callerFrames.Split('\n').Count(l => l.TrimStart().StartsWith("at ")) <= Fluid.CallerStackTraceFrames, callerFrames);
+    }
+
+    [TestMethod]
+    public void LogMode_NoCallerFrames_LeavesOutCalledFrom()
+    {
+        Fluid.CallerStackTraceFrames = 0;
+        var R717 = new Fluid(FluidList.Ammonia);
+
+        R717.UpdatePT(Pressure.FromPascal(0), Temperature.FromKelvins(0));
+
+        Assert.IsTrue(R717.FailState);
+        var message = log.Messages.Single(m => m.Contains("UpdatePT"));
+        Assert.IsFalse(message.Contains("Called from:"), message);
     }
 
     [TestMethod]
@@ -60,7 +79,7 @@ public class UpdateFailureModeTests
         StringAssert.Contains(e.Inputs, "0");
         Assert.IsNotNull(e.InnerException);
         Assert.IsTrue(R717.FailState);
-        //The CoolProp wrapper logs the raw error itself (AbstractState) - the Update failure report should not be logged in Throw mode
+        //The Update failure report should not be logged in Throw mode
         Assert.IsFalse(log.Messages.Any(m => m.Contains("UpdatePT")), "The failure should be thrown, not logged, but got: " + string.Join(" | ", log.Messages));
 
         //The fluid is still usable afterwards
